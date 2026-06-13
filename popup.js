@@ -1,0 +1,153 @@
+let currentUrl = '';
+let completedUrls = [];
+
+function normalizeForCompare(url) {
+  return (url || '').trim().replace(/\/$/, '').toLowerCase();
+}
+
+function showStatus(containerId, type, msg) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'status ' + type;
+  d.textContent = msg;
+  el.appendChild(d);
+  setTimeout(() => { if (el.contains(d)) el.removeChild(d); }, 3000);
+}
+
+function isAlreadySaved(url) {
+  const norm = normalizeForCompare(url);
+  return completedUrls.some(u => normalizeForCompare(u) === norm);
+}
+
+function saveUrls(callback) {
+  chrome.storage.sync.set({ completedUrls }, callback || (() => {}));
+}
+
+function notifyContentScript() {
+  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+    if (tabs[0] && tabs[0].id) {
+      chrome.tabs.sendMessage(tabs[0].id, { type: 'REFRESH' }).catch(() => {});
+    }
+  });
+}
+
+function renderList() {
+  document.getElementById('count').textContent = completedUrls.length;
+  const list = document.getElementById('completed-list');
+  if (completedUrls.length === 0) {
+    list.innerHTML = '<div class="empty-state">No courses marked yet.</div>';
+    return;
+  }
+  list.innerHTML = '';
+  completedUrls.forEach((url, i) => {
+    const short = url
+      .replace(/^https?:\/\/(www\.)?cloudskillsboost\.google/, '')
+      .replace(/^https?:\/\/(www\.)?skills\.google/, '')
+      || url;
+    const item = document.createElement('div');
+    item.className = 'completed-item';
+    item.innerHTML = `
+      <span class="check">✓</span>
+      <span class="url-text" title="${url}">${short || url}</span>
+      <button class="remove-btn" title="Remove">×</button>
+    `;
+    item.querySelector('.remove-btn').addEventListener('click', () => {
+      completedUrls.splice(i, 1);
+      saveUrls(() => {
+        renderList();
+        updateMarkButton();
+        notifyContentScript();
+      });
+    });
+    list.appendChild(item);
+  });
+}
+
+function updateMarkButton() {
+  const btn = document.getElementById('mark-btn');
+  if (!currentUrl) {
+    btn.disabled = true;
+    btn.textContent = 'Mark as completed';
+    return;
+  }
+  if (isAlreadySaved(currentUrl)) {
+    btn.disabled = true;
+    btn.textContent = '✓ Already marked complete';
+  } else {
+    btn.disabled = false;
+    btn.textContent = 'Mark as completed';
+  }
+}
+
+function addManualUrl() {
+  const input = document.getElementById('manual-url');
+  const raw = input.value.trim();
+
+  if (!raw) {
+    input.classList.add('error');
+    showStatus('manual-status', 'error', 'Please paste a URL first.');
+    setTimeout(() => input.classList.remove('error'), 2000);
+    return;
+  }
+
+  let url = raw;
+  if (!/^https?:\/\//i.test(url)) {
+    url = 'https://' + url;
+  }
+
+  if (isAlreadySaved(url)) {
+    showStatus('manual-status', 'already', 'Already in your completed list.');
+    return;
+  }
+
+  completedUrls.push(url.replace(/\/$/, ''));
+  saveUrls(() => {
+    input.value = '';
+    input.classList.remove('error');
+    renderList();
+    updateMarkButton();
+    showStatus('manual-status', 'saved', '✓ URL saved!');
+    notifyContentScript();
+  });
+}
+
+// Init
+chrome.storage.sync.get(['completedUrls'], result => {
+  completedUrls = Array.isArray(result.completedUrls) ? result.completedUrls : [];
+  renderList();
+
+  chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+    const tab = tabs && tabs[0];
+    const urlBox = document.getElementById('current-url');
+    if (tab && tab.url) {
+      currentUrl = tab.url.trim();
+      urlBox.textContent = currentUrl;
+      urlBox.classList.remove('no-url');
+    } else {
+      urlBox.textContent = 'Could not detect page URL';
+      urlBox.classList.add('no-url');
+    }
+    updateMarkButton();
+  });
+});
+
+document.getElementById('mark-btn').addEventListener('click', () => {
+  if (!currentUrl) return;
+  if (isAlreadySaved(currentUrl)) {
+    showStatus('mark-status', 'already', 'Already in your completed list.');
+    return;
+  }
+  completedUrls.push(currentUrl.replace(/\/$/, ''));
+  saveUrls(() => {
+    renderList();
+    updateMarkButton();
+    showStatus('mark-status', 'saved', '✓ Marked as completed!');
+    notifyContentScript();
+  });
+});
+
+document.getElementById('manual-add-btn').addEventListener('click', addManualUrl);
+document.getElementById('manual-url').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addManualUrl();
+});

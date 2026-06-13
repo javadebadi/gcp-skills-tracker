@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "GCP Skills Tracker",
+  "version": "1.0.0",
+  "description": "Manually track your completed courses on Google Cloud Skills Boost and skills.google",
+  "permissions": ["storage", "activeTab", "scripting", "tabs"],
+  "host_permissions": [
+    "https://www.skills.google/*",
+    "https://skills.google/*",
+    "https://www.cloudskillsboost.google/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.skills.google/*",
+        "https://skills.google/*",
+        "https://www.cloudskillsboost.google/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
