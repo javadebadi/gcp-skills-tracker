@@ -147,7 +147,55 @@ document.getElementById('mark-btn').addEventListener('click', () => {
   });
 });
 
+function exportUrls() {
+  if (completedUrls.length === 0) {
+    showStatus('import-status', 'error', 'Nothing to export yet.');
+    return;
+  }
+  const blob = new Blob([completedUrls.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gcp-completed-courses.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importUrls(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    let added = 0;
+    let skipped = 0;
+    e.target.result.split('\n').forEach(line => {
+      let url = line.trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      url = url.replace(/\/$/, '');
+      if (isAlreadySaved(url)) { skipped++; } else { completedUrls.push(url); added++; }
+    });
+    if (added === 0) {
+      showStatus('import-status', 'already', skipped > 0 ? `All ${skipped} already in list.` : 'File was empty.');
+      return;
+    }
+    saveUrls(() => {
+      renderList();
+      updateMarkButton();
+      notifyContentScript();
+      const msg = skipped > 0
+        ? `Added ${added}, skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}.`
+        : `Added ${added} URL${added === 1 ? '' : 's'}.`;
+      showStatus('import-status', 'saved', msg);
+    });
+  };
+  reader.readAsText(file);
+}
+
 document.getElementById('manual-add-btn').addEventListener('click', addManualUrl);
 document.getElementById('manual-url').addEventListener('keydown', e => {
   if (e.key === 'Enter') addManualUrl();
+});
+document.getElementById('export-btn').addEventListener('click', exportUrls);
+document.getElementById('import-file').addEventListener('change', e => {
+  importUrls(e.target.files[0]);
+  e.target.value = '';
 });

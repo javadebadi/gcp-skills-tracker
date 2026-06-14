@@ -86,6 +86,22 @@
   }
   .completed-item .remove-btn:hover { color: #c5221f; }
   .empty-state { color: #9aa0a6; font-style: italic; font-size: 12px; padding: 8px 0; }
+  .list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .list-header .label { margin-bottom: 0; }
+  .io-row { display: flex; gap: 4px; }
+  .btn-io {
+    padding: 4px 10px;
+    border: 1px solid #dadce0;
+    border-radius: 5px;
+    background: #f8f9fa;
+    color: #3c4043;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn-io:hover { background: #e8eaed; }
   .manual-input-row { display: flex; gap: 6px; margin-top: 8px; }
   .manual-input {
     flex: 1;
@@ -137,7 +153,16 @@
 </div>
 
 <div class="section" style="border-bottom:none">
-  <div class="label">Completed courses (<span id="count">0</span>)</div>
+  <div class="list-header">
+    <span class="label">Completed courses (<span id="count">0</span>)</span>
+    <div class="io-row">
+      <button class="btn-io" id="export-btn">Export .txt</button>
+      <label class="btn-io" id="import-label">Import .txt
+        <input type="file" id="import-file" accept=".txt,text/plain" style="display:none">
+      </label>
+    </div>
+  </div>
+  <div id="import-status"></div>
   <div class="completed-list" id="completed-list">
     <div class="empty-state">No courses marked yet.</div>
   </div>
