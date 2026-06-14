@@ -2,7 +2,21 @@ let currentUrl = '';
 let completedUrls = [];
 
 function normalizeForCompare(url) {
-  return (url || '').trim().replace(/\/$/, '').toLowerCase();
+  try {
+    const u = new URL((url || '').trim());
+    return (u.origin + u.pathname).replace(/\/$/, '').toLowerCase();
+  } catch {
+    return (url || '').trim().replace(/\/$/, '').toLowerCase();
+  }
+}
+
+function canonicalize(url) {
+  try {
+    const u = new URL((url || '').trim());
+    return (u.origin + u.pathname).replace(/\/$/, '');
+  } catch {
+    return (url || '').trim().replace(/\/$/, '');
+  }
 }
 
 function showStatus(containerId, type, msg) {
@@ -101,7 +115,7 @@ function addManualUrl() {
     return;
   }
 
-  completedUrls.push(url.replace(/\/$/, ''));
+  completedUrls.push(canonicalize(url));
   saveUrls(() => {
     input.value = '';
     input.classList.remove('error');
@@ -138,7 +152,7 @@ document.getElementById('mark-btn').addEventListener('click', () => {
     showStatus('mark-status', 'already', 'Already in your completed list.');
     return;
   }
-  completedUrls.push(currentUrl.replace(/\/$/, ''));
+  completedUrls.push(canonicalize(currentUrl));
   saveUrls(() => {
     renderList();
     updateMarkButton();
@@ -170,7 +184,7 @@ function importUrls(file) {
       let url = line.trim();
       if (!url) return;
       if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      url = url.replace(/\/$/, '');
+      url = canonicalize(url);
       if (isAlreadySaved(url)) { skipped++; } else { completedUrls.push(url); added++; }
     });
     if (added === 0) {

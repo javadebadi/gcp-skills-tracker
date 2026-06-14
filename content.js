@@ -4,7 +4,12 @@
   const BANNER_ID = 'gcp-tracker-banner';
 
   function normalizeForCompare(url) {
-    return (url || '').trim().replace(/\/$/, '').toLowerCase();
+    try {
+      const u = new URL((url || '').trim());
+      return (u.origin + u.pathname).replace(/\/$/, '').toLowerCase();
+    } catch {
+      return (url || '').trim().replace(/\/$/, '').toLowerCase();
+    }
   }
 
   function injectStyles() {
