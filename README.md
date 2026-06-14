@@ -38,6 +38,10 @@ To update after pulling new changes, go back to `chrome://extensions` and click 
 
 **Remove a course:** Open the popup and click the × next to any entry in the completed list.
 
+**Export your list:** Click **Export .txt** in the popup to download a plain text file (`gcp-completed-courses.txt`) with one URL per line. Useful for backups or sharing your list between machines.
+
+**Import a list:** Click **Import .txt** and select a plain text file with one URL per line. The extension skips blank lines, duplicates, and lines that are already in your list, then shows how many were added.
+
 The sidebar widget (right edge of the page) gives you a quick glance — blue circle means not yet marked, green checkmark means completed.
 
 ## Browser compatibility
