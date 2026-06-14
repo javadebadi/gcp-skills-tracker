@@ -1,0 +1,13 @@
+{
+  "name": "gcp-skills-tracker-tests",
+  "private": true,
+  "scripts": {
+    "install-browsers": "playwright install chromium",
+    "test:ext": "node test-ext.js",
+    "test:io": "node test-io.js",
+    "test": "node test-ext.js && node test-io.js"
+  },
+  "dependencies": {
+    "playwright": "^1.60.0"
+  }
+}
