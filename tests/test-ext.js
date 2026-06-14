@@ -87,11 +87,24 @@ async function getExtId(ctx) {
   if (!banner) throw new Error('Completion banner did not appear');
   if (!completedSidebar) throw new Error('Sidebar did not switch to completed state');
 
+  // --- Query param ignored: visiting the same URL with ?params should still show as completed ---
+  const urlWithParams = targetUrl.replace(/\/$/, '') + '?catalog_rank=%7B%22rank%22%3A1%7D&search_id=12345';
+  await page.goto(urlWithParams, { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: `${SHOTS}/6-query-params.png` });
+
+  const bannerWithParams = await page.$('#gcp-tracker-banner');
+  const sidebarWithParams = await page.$('.gcp-sidebar-item.completed');
+  console.log('Banner shown with query params:', bannerWithParams !== null);
+  console.log('Sidebar completed with query params:', sidebarWithParams !== null);
+  if (!bannerWithParams) throw new Error('Banner did not appear when URL has query params');
+  if (!sidebarWithParams) throw new Error('Sidebar not completed when URL has query params');
+
   // --- Remove and verify ---
   await popup.bringToFront();
   await popup.click('.remove-btn');
   await popup.waitForTimeout(500);
-  await popup.screenshot({ path: `${SHOTS}/6-popup-after-remove.png` });
+  await popup.screenshot({ path: `${SHOTS}/7-popup-after-remove.png` });
 
   const countFinal = await popup.$eval('#count', el => el.textContent);
   console.log('Count after remove:', countFinal);
